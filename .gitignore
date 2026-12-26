@@ -22,3 +22,20 @@ world_nether
 world_the_end
 client
 .cpcache
+
+# Server runtime files (Paper 26.x keeps every world inside the main world's
+# folder, named by level-name in server.properties)
+server/one-block
+server/paper-*.jar
+server/.nrepl-port
+server/.console_history
+server/config
+server/bluemap
+server/backups
+server/crash-reports
+server/old-things
+server/imported-extras
+server/.import-*
+server/*.zip
+server/*.tar.gz
+server/paper.yml-README.txt

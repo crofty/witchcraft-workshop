@@ -1,0 +1,188 @@
+#!/bin/sh
+# Import a downloaded Minecraft world (zip) as a new Multiverse world.
+#
+# Usage: bin/import-map <map.zip> <world-name>
+#   e.g. bin/import-map ~/Downloads/The-Dropper-Remastered.zip the-dropper
+#
+# Extracts the zip, finds the folder containing level.dat, puts the world where
+# Paper expects it, then prints the console commands to finish the import.
+# Run this while the server is STOPPED.
+#
+# Since Paper 26.1 every world lives inside the main world's folder, at
+#   server/<level-name>/dimensions/minecraft/<world-name>/
+# and maps come in two shapes, both handled here:
+#
+# - Old layout (saved with Minecraft 1.21 or older): region/ sits next to
+#   level.dat. We put the folder at server/<world-name>; Paper moves it into
+#   place itself when Multiverse imports it.
+# - New layout (saved with 26.1 or newer): the map has its own
+#   dimensions/minecraft/overworld/. Multiverse can't import that folder, so we
+#   move the overworld straight to its final location.
+#
+# Only the map's overworld is imported, not its nether or end.
+
+set -e
+
+ZIP="$1"
+NAME="$2"
+
+if [ -z "$ZIP" ] || [ -z "$NAME" ]; then
+  >&2 echo "Usage: $0 <map.zip> <world-name>"
+  exit 1
+fi
+if [ ! -f "$ZIP" ]; then
+  >&2 echo "No such file: $ZIP"
+  exit 1
+fi
+case "$NAME" in
+  *[!a-zA-Z0-9_-]*) >&2 echo "World name must be letters, digits, - or _"; exit 1 ;;
+esac
+
+BIN_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+SERVER=$(CDPATH= cd -- "$BIN_DIR/../server" && pwd -P)
+
+MAIN=$(sed -n 's/^level-name=//p' "$SERVER/server.properties" | tr -d '\r')
+MAIN="${MAIN:-world}"
+
+LEGACY_DEST="$SERVER/$NAME"
+DIM_DEST="$SERVER/$MAIN/dimensions/minecraft/$NAME"
+EXTRAS="$SERVER/imported-extras/$NAME"
+
+for existing in "$LEGACY_DEST" "$DIM_DEST" "$EXTRAS"; do
+  if [ -e "$existing" ]; then
+    >&2 echo "$existing already exists, refusing to overwrite."
+    exit 1
+  fi
+done
+
+# Is a Paper server running out of this server directory? Other Paper servers
+# on the same machine don't count. Without /proc (macOS) we can't tell them
+# apart, so any running Paper counts.
+for pid in $(pgrep -f 'paper-.*\.jar' 2>/dev/null || true); do
+  if [ ! -e "/proc/$pid/cwd" ] || [ "$(readlink "/proc/$pid/cwd")" = "$SERVER" ]; then
+    >&2 echo "The server appears to be running (pid $pid). Stop it first (importing while running can corrupt the world)."
+    exit 1
+  fi
+done
+
+TMP=$(mktemp -d "$SERVER/.import-XXXXXX")
+trap 'rm -rf "$TMP"' EXIT
+
+echo "+ unzip $ZIP"
+unzip -q "$ZIP" -d "$TMP"
+
+# Find the folder containing level.dat (skip macOS junk)
+LEVEL_DAT=$(find "$TMP" -name level.dat -not -path '*/__MACOSX/*' -print -quit)
+if [ -z "$LEVEL_DAT" ]; then
+  >&2 echo "Could not find level.dat anywhere in the zip. Contents:"
+  find "$TMP" -maxdepth 3 | sed "s|$TMP/||" >&2
+  exit 1
+fi
+
+WORLD_DIR=$(dirname -- "$LEVEL_DAT")
+echo "+ world found at: ${WORLD_DIR#$TMP/}"
+
+if [ -d "$WORLD_DIR/dimensions/minecraft/overworld/region" ]; then
+  LAYOUT=new
+elif [ -d "$WORLD_DIR/region" ]; then
+  LAYOUT=old
+else
+  >&2 echo "This map has no region data (no region/ or dimensions/minecraft/overworld/region/)."
+  >&2 echo "It probably builds its world with a datapack, which only works as the server's"
+  >&2 echo "main world, so it can't be imported as an extra Multiverse world."
+  exit 1
+fi
+echo "+ layout: $LAYOUT"
+
+# Report what the map was saved with, before we move level.dat around
+if command -v python3 >/dev/null; then
+  python3 - "$WORLD_DIR/level.dat" <<'PY' || true
+import gzip, sys
+d = gzip.open(sys.argv[1]).read()
+# NBT: a compound tag named "Version" holding a string tag named "Name"
+i = d.find(b"\x0a\x00\x07Version")
+j = d.find(b"\x08\x00\x04Name", i) if i >= 0 else -1
+if 0 <= j - i < 200:
+    n = int.from_bytes(d[j+7:j+9], "big")
+    print("* Saved with Minecraft", d[j+9:j+9+n].decode(errors="replace"))
+PY
+fi
+
+# Datapacks and resource packs are not carried over by the import (Paper deletes
+# what is left of an old-layout folder), so keep them to one side.
+HAS_RESOURCES=
+HAS_DATAPACKS=
+if [ -f "$WORLD_DIR/resources.zip" ]; then
+  mkdir -p "$EXTRAS"
+  mv "$WORLD_DIR/resources.zip" "$EXTRAS/"
+  HAS_RESOURCES=1
+fi
+if [ -d "$WORLD_DIR/datapacks" ] && [ -n "$(ls -A "$WORLD_DIR/datapacks" 2>/dev/null)" ]; then
+  mkdir -p "$EXTRAS"
+  mv "$WORLD_DIR/datapacks" "$EXTRAS/"
+  HAS_DATAPACKS=1
+fi
+
+HAS_OTHER_DIMS=
+if [ "$LAYOUT" = new ]; then
+  for d in "$WORLD_DIR"/dimensions/minecraft/*/; do
+    case "$d" in */overworld/) ;; *) [ -d "$d/region" ] && HAS_OTHER_DIMS=1 ;; esac
+  done
+
+  mkdir -p "$(dirname -- "$DIM_DEST")"
+  mv "$WORLD_DIR/dimensions/minecraft/overworld" "$DIM_DEST"
+  # Paper keeps each world's unique id in here. A stale one makes it refuse to
+  # load the world as "a duplicate of another world".
+  rm -rf "$DIM_DEST/data/paper"
+  echo
+  echo "Imported to server/$MAIN/dimensions/minecraft/$NAME"
+else
+  if [ -d "$WORLD_DIR/DIM-1/region" ] || [ -d "$WORLD_DIR/DIM1/region" ]; then
+    HAS_OTHER_DIMS=1
+  fi
+
+  mv "$WORLD_DIR" "$LEGACY_DEST"
+  # Files that belong to the original author's singleplayer session, not to us
+  rm -f  "$LEGACY_DEST/session.lock" "$LEGACY_DEST/uid.dat"
+  rm -rf "$LEGACY_DEST/playerdata" "$LEGACY_DEST/advancements" "$LEGACY_DEST/stats"
+  echo
+  echo "Staged at server/$NAME. Paper moves it to server/$MAIN/dimensions/minecraft/$NAME"
+  echo "when you run the import command below, and removes server/$NAME."
+fi
+echo
+
+if [ -n "$HAS_RESOURCES" ]; then
+  echo "* Has a bundled resource pack, kept at server/imported-extras/$NAME/resources.zip."
+  echo "  Servers don't send this automatically. Either host it and set resource-pack="
+  echo "  in server.properties, or have each player install it client-side."
+fi
+if [ -n "$HAS_DATAPACKS" ]; then
+  echo "* Has datapacks, kept at server/imported-extras/$NAME/datapacks:"
+  echo "    $(ls "$EXTRAS/datapacks" | tr '\n' ' ')"
+  echo "  They are NOT active. Datapacks apply to every world on the server; to enable"
+  echo "  one, copy it into server/$MAIN/datapacks and restart."
+fi
+if [ -n "$HAS_OTHER_DIMS" ]; then
+  echo "* The map also has nether and/or end data, which is not imported."
+fi
+
+cat <<MSG
+
+Next, add an inventory group so items don't leak between worlds (server still
+stopped), by appending to server/plugins/Multiverse-Inventories/groups.yml:
+
+  $NAME:
+    worlds:
+    - $NAME
+    shares:
+    - all
+
+Then start the server (bin/start-server) and run in its console:
+
+  mv import $NAME normal --no-adjust-spawn
+  mv modify $NAME set gamemode adventure
+  mv modify $NAME set difficulty peaceful
+  mv tp <player> $NAME
+
+Players can later switch with:  /mv tp $NAME
+MSG
