@@ -39,3 +39,4 @@ server/.import-*
 server/*.zip
 server/*.tar.gz
 server/paper.yml-README.txt
+server/.paper
