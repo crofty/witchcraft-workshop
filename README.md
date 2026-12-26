@@ -24,7 +24,7 @@ We kindly ask participants to install Minecraft (server+client, see below) befor
 
 ## Requirements (tl;dr)
 
-- Java 17
+- Java 25 for the server (Paper 26.3); `bin/start-server` checks this and tells you if your Java is too old
 - Clojure CLI
 - A POSIX compatible shell (to run the install/start scripts)
 - An nREPL-capable editor (e.g. VS Code+Calva, Emacs+CIDER, Vim+Conjure, Cursive, ...)

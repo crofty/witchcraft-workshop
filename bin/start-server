@@ -8,8 +8,11 @@
 # GUI.
 
 MC_SERVER_TYPE="paper"
-MC_VERSION="1.21.11"
-MC_DOWNLOAD_URL=${MC_DOWNLOAD_URL:-https://fill-data.papermc.io/v1/objects/ccba49e442580422063c30e1aea452e05372811384df9b71a115367d5ddc5512/paper-1.21.11-54.jar}
+MC_VERSION="26.3"
+MC_DOWNLOAD_URL=${MC_DOWNLOAD_URL:-https://fill-data.papermc.io/v1/objects/4f241ca112ac83c862ef6ccb06fa9b6f89a2e65a3ca20d0d3e0ab90815683a80/paper-26.3-278.jar}
+
+# Paper 26.x needs at least this Java version
+MIN_JAVA_VERSION=25
 
 WITCHRAFT_PLUGIN_VERSION="0.7.41"
 # We go for a conservative heap size of 4Gb, use `MEMORY=8G bin/start-server` to change
@@ -23,15 +26,37 @@ WITCHRAFT_PLUGIN_JAR="witchcraft-plugin-${WITCHRAFT_PLUGIN_VERSION}-for-${MC_SER
 BIN_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 cd "$BIN_DIR/../server"
 
+# Pick a Java: $JAVA_CMD if set, else a system JDK of the version we need (so
+# the system default `java` can stay on an older version), else $JAVA_HOME,
+# else whatever `java` is on the PATH.
+if [ -z "$JAVA_CMD" ]; then
+  for candidate in \
+    /usr/lib/jvm/java-${MIN_JAVA_VERSION}-openjdk-*/bin/java \
+    /usr/lib/jvm/openjdk-${MIN_JAVA_VERSION}/bin/java ; do
+    if [ -x "$candidate" ]; then
+      JAVA_CMD="$candidate"
+      break
+    fi
+  done
+fi
+
+if [ -z "$JAVA_CMD" ] && [ -n "$JAVA_HOME" ] && [ -x "$JAVA_HOME/bin/java" ]; then
+  JAVA_CMD="$JAVA_HOME/bin/java"
+fi
+
 JAVA_CMD="${JAVA_CMD:-$(command -v java)}"
 
 if [ -z "$JAVA_CMD" ]; then
-  if [ -n "$JAVA_HOME" ] && [-x "$JAVA_HOME/bin/java"]; then
-    JAVA_CMD="$JAVA_HOME/bin/java"
-  else
-    >&2 echo "Couldn't find 'java'. Please set JAVA_HOME."
-    exit 1
-  fi
+  >&2 echo "Couldn't find 'java'. Please set JAVA_CMD or JAVA_HOME."
+  exit 1
+fi
+
+JAVA_VERSION=$("$JAVA_CMD" -version 2>&1 | sed -n 's/.* version "\([0-9]*\).*/\1/p' | head -n 1)
+
+if [ -z "$JAVA_VERSION" ] || [ "$JAVA_VERSION" -lt "$MIN_JAVA_VERSION" ]; then
+  >&2 echo "Paper ${MC_VERSION} needs Java ${MIN_JAVA_VERSION} or newer, but ${JAVA_CMD} is version ${JAVA_VERSION:-unknown}."
+  >&2 echo "Install Java ${MIN_JAVA_VERSION} or point JAVA_CMD at one, e.g. JAVA_CMD=/path/to/java bin/start-server"
+  exit 1
 fi
 
 trace() {
@@ -70,27 +95,25 @@ if [ ! -f "plugins/$WITCHRAFT_PLUGIN_JAR" ]; then
     # trace curl --progress-bar -L "https://github.com/lambdaisland/witchcraft-plugin/releases/download/v0.7.35/${WITCHRAFT_PLUGIN_JAR}" -o "plugins/$WITCHRAFT_PLUGIN_JAR"
 fi
 
-# https://blog.airplane.gg/aikar-flags/
-# https://aikar.co/mcflags.html
+# Paper's recommended flags for this version, from
+# https://fill.papermc.io/v3/projects/paper/versions/26.3
 exec_trace "$JAVA_CMD"  \
      -Xms"$MEMORY"  \
      -Xmx"$MEMORY"  \
-     -XX:+UseG1GC  \
-     -XX:+ParallelRefProcEnabled  \
-     -XX:MaxGCPauseMillis=200  \
-     -XX:+UnlockExperimentalVMOptions  \
-     -XX:+DisableExplicitGC  \
+     -XX:+UseCompactObjectHeaders  \
      -XX:+AlwaysPreTouch  \
-     -XX:G1HeapWastePercent=5  \
+     -XX:+DisableExplicitGC  \
+     -XX:+PerfDisableSharedMem  \
+     -XX:+UnlockExperimentalVMOptions  \
+     -XX:+UseG1GC  \
+     -XX:G1HeapRegionSize=8M  \
+     -XX:G1MaxNewSizePercent=40  \
      -XX:G1MixedGCCountTarget=4  \
      -XX:G1MixedGCLiveThresholdPercent=90  \
-     -XX:G1RSetUpdatingPauseTimePercent=5  \
-     -XX:SurvivorRatio=32  \
-     -XX:+PerfDisableSharedMem  \
-     -XX:MaxTenuringThreshold=1  \
      -XX:G1NewSizePercent=30  \
-     -XX:G1MaxNewSizePercent=40  \
-     -XX:G1HeapRegionSize=8M  \
+     -XX:G1RSetUpdatingPauseTimePercent=5  \
      -XX:G1ReservePercent=20  \
      -XX:InitiatingHeapOccupancyPercent=15  \
+     -XX:MaxTenuringThreshold=1  \
+     -XX:SurvivorRatio=32  \
      -jar "$MC_SERVER_JAR" "$@"
