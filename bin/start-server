@@ -8,8 +8,8 @@
 # GUI.
 
 MC_SERVER_TYPE="paper"
-MC_VERSION="26.3"
-MC_DOWNLOAD_URL=${MC_DOWNLOAD_URL:-https://fill-data.papermc.io/v1/objects/4f241ca112ac83c862ef6ccb06fa9b6f89a2e65a3ca20d0d3e0ab90815683a80/paper-26.3-278.jar}
+MC_VERSION="26.4.1"
+MC_DOWNLOAD_URL=${MC_DOWNLOAD_URL:-https://fill-data.papermc.io/v1/objects/4fe63c65668d856c61fb827bdeaaad4388b3ef42a5ee7be0b49bf7aebe0dc52d/paper-26.4.1-90.jar}
 
 # Paper 26.x needs at least this Java version
 MIN_JAVA_VERSION=25
@@ -96,7 +96,7 @@ if [ ! -f "plugins/$WITCHRAFT_PLUGIN_JAR" ]; then
 fi
 
 # Paper's recommended flags for this version, from
-# https://fill.papermc.io/v3/projects/paper/versions/26.3
+# https://fill.papermc.io/v3/projects/paper/versions/26.4.1
 exec_trace "$JAVA_CMD"  \
      -Xms"$MEMORY"  \
      -Xmx"$MEMORY"  \
