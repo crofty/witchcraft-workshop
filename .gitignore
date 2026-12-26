@@ -40,3 +40,4 @@ server/*.zip
 server/*.tar.gz
 server/paper.yml-README.txt
 server/.paper
+server/*-README.txt
