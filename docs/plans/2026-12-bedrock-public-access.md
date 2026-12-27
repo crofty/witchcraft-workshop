@@ -68,8 +68,24 @@ start again.
 - [ ] Join from a Bedrock client on mobile data.
 - [ ] Check Geyser tells outside players the right address; if not, set `advertise-addresses`.
 - [ ] Remove the forward; confirm the same phone can no longer connect.
-- [ ] Choose how console guests find the server: friend-list bot (MCXboxBroadcast, needs a new free Microsoft account) or DNS change (BedrockConnect). Test on the trial first.
 - [ ] Write up in `minecraft.org`: the forward rules, inviting a guest, the open and close checklist.
+
+## Phase 4: Switch and Xbox guests find the server
+
+Consoles cannot add a server by address. The DNS route (BedrockConnect) is out: its own
+README says it is not working as of Bedrock 26.70. So the route is the friend-list bot,
+MCXboxBroadcast, a Geyser extension. Its README suggests a throwaway account, because it
+imitates parts of a client and that may be against Microsoft's terms.
+
+- [x] MCXboxBroadcast build 167 (supports Bedrock 26.70) downloaded and checksum matched.
+- [x] Trial copy: the extension loads under Geyser 2.13.0 and asks for a Microsoft sign-in.
+- [ ] Create a new free Microsoft account for the bot, with an Xbox gamertag. Not one of the three player accounts.
+- [ ] Install on live (`plugins/Geyser-Spigot/extensions/`), restart with nobody online.
+- [ ] Sign the bot in: open the link from the server log and enter the code it shows.
+- [ ] Check `remote-address` in the extension's `config.yml`; it is `auto`, set the home address if guests are sent to the wrong place.
+- [ ] Forward TCP and UDP 19132. A guest adds the bot's gamertag as a friend and joins from the Friends tab.
+- [ ] `fwhitelist add` the guest's gamertag first, or they are refused.
+- [ ] Not known yet: whether the bot account must own Minecraft, and whether Switch guests need Nintendo Switch Online.
 
 ## Worth doing before the first forward
 
