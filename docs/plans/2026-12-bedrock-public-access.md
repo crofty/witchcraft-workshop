@@ -1,7 +1,8 @@
 # Occasional public Bedrock access to the nuc server
 
-Status (2026-12-27): Geyser and Floodgate are installed and running on the live
-server. Nothing is exposed to the internet. No Bedrock client has joined yet.
+Status (2026-12-27): Java players can join from outside the tailnet through a router
+port forward, checked by Microsoft login and the whitelist. Geyser and Floodgate are
+installed and running, but no Bedrock client has joined yet.
 
 ## Decided
 
@@ -28,15 +29,27 @@ Seen in the log, not fixed: Geyser warns "Failed to initialize Brigadier support
 command suggestions will be limited". Bedrock players may get fewer command
 suggestions; nothing else is known to be affected.
 
-## Phase 1b: Java logins checked by Microsoft (done 2026-12-27, not yet tested with a client)
+## Phase 1b: Java logins checked by Microsoft (done 2026-12-27)
 
 - [x] `online-mode=true`, so a Java player must sign in with a real Minecraft account.
 - [x] The three players' files and list entries moved from offline IDs to their Microsoft account IDs
       (player data, stats, advancements, Multiverse-Inventories, ops, whitelist).
 - [x] Live checks: online mode on, whitelist and ops list show the three names under the new IDs.
-- [ ] Each of the three players logs in and confirms inventory, op rights and position are intact.
+- [x] `idpx2M7EJCqbR` logged in under its new ID, over the tailnet and from outside.
+- [ ] `mineccroft` and `Creeper80HD` log in; all three confirm inventory, op rights and position are intact.
 - [ ] Tamed animals and anything else in the worlds owned by an old ID were not moved; check pets still obey.
-- [ ] Only then consider forwarding TCP 25565 for an outside Java guest (whitelist them by name first).
+
+## Phase 1c: Java from outside the tailnet (done 2026-12-27)
+
+- [x] FRITZ!Box port sharing rule: TCP 25565 to the nuc (Internet > Permit Access > Port Sharing).
+- [x] From outside: the port connects, and a real client logged in with a whitelisted account.
+- [x] From outside: a client claiming a whitelisted name without a Microsoft sign-in is stopped
+      at the identity check. Same for an unknown name.
+- [x] From outside: nREPL 25555, BlueMap 8676, RCON 25575 and SSH 22 refuse connections.
+- [ ] Not proven: a real account that is not on the whitelist is refused (no spare account to try).
+- [ ] Ports 80 and 443 on the home address answer from outside; find out what serves them.
+- To invite a Java guest: `whitelist add <name>` in the server console, then enable the rule.
+- Disable the rule in the FRITZ!Box when the session is over.
 
 Backup: `~/minecraft/backups/pre-online-mode-2026-12-27/` on the nuc, with the script used
 (`migrate_uuids.py`). To undo: stop the server, unpack `player-data.tar.gz` over `server/`,
@@ -51,7 +64,8 @@ start again.
 ## Phase 3: connecting from outside
 
 - [ ] Give the nuc a fixed address on the router (it is on DHCP at 192.168.0.113).
-- [ ] Add the forward (TCP 19132 and UDP 19132); join from a phone on mobile data.
+- [x] TCP 19132 forwarded and connects from outside. UDP 19132 not yet tested.
+- [ ] Join from a Bedrock client on mobile data.
 - [ ] Check Geyser tells outside players the right address; if not, set `advertise-addresses`.
 - [ ] Remove the forward; confirm the same phone can no longer connect.
 - [ ] Choose how console guests find the server: friend-list bot (MCXboxBroadcast, needs a new free Microsoft account) or DNS change (BedrockConnect). Test on the trial first.

@@ -25,6 +25,7 @@ We kindly ask participants to install Minecraft (server+client, see below) befor
 ## Requirements (tl;dr)
 
 - Java 25 for the server (Paper 26.4.1); `bin/start-server` checks this and tells you if your Java is too old
+- The server runs with `online-mode=true` and an enforced whitelist: each player needs a real Minecraft account and a `whitelist add <name>` from the server console
 - Clojure CLI
 - A POSIX compatible shell (to run the install/start scripts)
 - An nREPL-capable editor (e.g. VS Code+Calva, Emacs+CIDER, Vim+Conjure, Cursive, ...)
