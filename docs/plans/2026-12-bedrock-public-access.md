@@ -72,6 +72,12 @@ start again.
 
 ## Phase 4: Switch and Xbox guests find the server
 
+**Abandoned 2026-12-28.** Switch players need a paid Nintendo Switch Online membership for
+any online play, which we don't have. The bot was shut down and its files moved to
+`server/old-things/switch-bot/` on the nuc (jar, config and its saved sign-in). To bring it
+back, move both back into `plugins/Geyser-Spigot/extensions/` and restart. The steps below
+are kept as a record.
+
 Consoles cannot add a server by address. The DNS route (BedrockConnect) is out: its own
 README says it is not working as of Bedrock 26.70. So the route is the friend-list bot,
 MCXboxBroadcast, a Geyser extension. Its README suggests a throwaway account, because it
