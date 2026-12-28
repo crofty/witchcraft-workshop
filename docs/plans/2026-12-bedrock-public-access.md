@@ -79,9 +79,9 @@ imitates parts of a client and that may be against Microsoft's terms.
 
 - [x] MCXboxBroadcast build 167 (supports Bedrock 26.70) downloaded and checksum matched.
 - [x] Trial copy: the extension loads under Geyser 2.13.0 and asks for a Microsoft sign-in.
-- [ ] Create a new free Microsoft account for the bot, with an Xbox gamertag. Not one of the three player accounts.
-- [ ] Install on live (`plugins/Geyser-Spigot/extensions/`), restart with nobody online.
-- [ ] Sign the bot in: open the link from the server log and enter the code it shows.
+- [x] New Microsoft account made for the bot. Its gamertag is `WavierPoet2293`.
+- [x] Installed on live (`plugins/Geyser-Spigot/extensions/`), restarted with nobody online (2026-12-28).
+- [x] Bot signed in; log says the Xbox LIVE session was created. If the code expires, `mcxboxbroadcast restart` in the console gives a new one.
 - [ ] Check `remote-address` in the extension's `config.yml`; it is `auto`, set the home address if guests are sent to the wrong place.
 - [ ] Forward TCP and UDP 19132. A guest adds the bot's gamertag as a friend and joins from the Friends tab.
 - [ ] `fwhitelist add` the guest's gamertag first, or they are refused.
