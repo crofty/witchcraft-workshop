@@ -85,7 +85,8 @@ imitates parts of a client and that may be against Microsoft's terms.
 - [ ] Check `remote-address` in the extension's `config.yml`; it is `auto`, set the home address if guests are sent to the wrong place.
 - [ ] Forward TCP and UDP 19132. A guest adds the bot's gamertag as a friend and joins from the Friends tab.
 - [ ] `fwhitelist add` the guest's gamertag first, or they are refused.
-- [ ] Not known yet: whether the bot account must own Minecraft, and whether Switch guests need Nintendo Switch Online.
+- Switch players need a paid Nintendo Switch Online membership to join; Minecraft on the Switch says so (seen 2026-12-28). They also sign in to a Microsoft account inside Minecraft.
+- [ ] Not known yet: whether the bot account must own Minecraft.
 
 ## Worth doing before the first forward
 
