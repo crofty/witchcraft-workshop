@@ -1,14 +1,62 @@
 # Occasional public Bedrock access to the nuc server
 
-Status (2026-12-27): Java players can join from outside the tailnet through a router
-port forward, checked by Microsoft login and the whitelist. Geyser and Floodgate are
-installed and running, but no Bedrock client has joined yet.
+Status (2026-12-28): the Bedrock half of this plan is **abandoned** and removed. The Java
+half is done: Java players can join from outside the tailnet through a router port
+forward, checked by Microsoft login and the whitelist.
+
+## Outcome: why Bedrock was abandoned
+
+The aim was to let friends on Nintendo Switch join. That cannot be done without paying:
+
+- A Switch needs a paid Nintendo Switch Online membership for any online play. Minecraft
+  on the Switch says so itself (seen 2026-12-28). We don't have one, and every guest's
+  Switch would need its own.
+- Consoles cannot add a server by address, so there were only two routes in, and both
+  count as online play:
+  - Friend-list bot (MCXboxBroadcast). We set it up and it worked as far as creating its
+    Xbox LIVE session. No Switch ever joined through it, because of the membership.
+  - DNS redirect (BedrockConnect). Needs the same membership, and its own README says it
+    is not working as of Bedrock 26.70.
+- Xbox guests would likewise need Microsoft's paid online tier (not confirmed).
+- Not tried: phone apps that make a remote server look like a LAN game. LAN play may not
+  need the membership, but that is unconfirmed, Bedrock changed how it finds local games
+  in 2026, and every guest would have to run the app.
+
+What did work, for the record:
+
+- Geyser 2.13.0 (build 1358) and Floodgate 2.2.5 (build 143) load and run on Paper 26.4.1.
+- `fwhitelist add <gamertag>` works; the player is listed as `.<gamertag>`.
+- Geyser's Xbox sign-in check (`validate-bedrock-login`) is on by default.
+- TCP 19132 forwarded through the FRITZ!Box connected from outside. UDP 19132 was never tested.
+- MCXboxBroadcast build 167 loads under Geyser 2.13.0, signs in with a device code, and
+  `mcxboxbroadcast restart` gives a fresh code when one expires (they last five minutes).
+- No Bedrock client of any kind ever joined, so gameplay through Geyser is untested.
+
+What was removed on 2026-12-28:
+
+- The bot's Xbox session was shut down, then Geyser was disabled on the running server
+  (port 19132 closed). Floodgate stays loaded in memory until the next restart.
+- Jars, configs, Floodgate's key and the bot's saved sign-in are in
+  `server/old-things/bedrock/` on the nuc. Nothing Bedrock-related is left in `server/plugins/`.
+- `enforce-secure-profile` is back to `true` in the repo; it takes effect at the next restart.
+- Still to do by hand: switch off the two 19132 rules in the FRITZ!Box, and change the
+  password of (or close) the bot's Microsoft account, gamertag `WavierPoet2293`.
+
+What stays, because it is what makes Java access from outside safe:
+
+- `online-mode=true`, the enforced whitelist, and the players' data under their Microsoft IDs.
+
+To bring Bedrock back: move the two jars and their folders from `server/old-things/bedrock/`
+to `server/plugins/` (and `switch-bot/*` into `plugins/Geyser-Spigot/extensions/` for the
+bot), set `enforce-secure-profile=false`, and restart.
+
+The phases below are the record of the work as it happened.
 
 ## Decided
 
 - Public access is by a port forward on the home router, added and removed by hand.
 - No tunnel service, no on/off scripts, no timers.
-- For Bedrock guests only port 19132 (TCP and UDP) is forwarded. 25555 (nREPL) is never forwarded.
+- For Bedrock guests only port 19132 (TCP and UDP) was to be forwarded. 25555 (nREPL) is never forwarded.
 
 ## Phase 1: plugins and server settings (done 2026-12-27)
 
@@ -55,13 +103,13 @@ Backup: `~/minecraft/backups/pre-online-mode-2026-12-27/` on the nuc, with the s
 (`migrate_uuids.py`). To undo: stop the server, unpack `player-data.tar.gz` over `server/`,
 start again.
 
-## Phase 2: a Bedrock client joins over the home network
+## Phase 2: a Bedrock client joins over the home network (never done)
 
 - [ ] Join from a phone or tablet on the home wifi: add server, nuc address, port 19132.
 - [ ] Whitelist that account with `fwhitelist add`; confirm a non-whitelisted account is refused.
 - [ ] Check chat, inventory and moving between worlds work from Bedrock.
 
-## Phase 3: connecting from outside
+## Phase 3: connecting from outside (Bedrock part never done)
 
 - [ ] Give the nuc a fixed address on the router (it is on DHCP at 192.168.0.113).
 - [x] TCP 19132 forwarded and connects from outside. UDP 19132 not yet tested.
@@ -70,7 +118,7 @@ start again.
 - [ ] Remove the forward; confirm the same phone can no longer connect.
 - [ ] Write up in `minecraft.org`: the forward rules, inviting a guest, the open and close checklist.
 
-## Phase 4: Switch and Xbox guests find the server
+## Phase 4: Switch and Xbox guests find the server (abandoned)
 
 **Abandoned 2026-12-28.** Switch players need a paid Nintendo Switch Online membership for
 any online play, which we don't have. The bot was shut down and its files moved to
